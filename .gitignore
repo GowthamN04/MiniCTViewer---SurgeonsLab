@@ -1,0 +1,5 @@
+build/
+sample_data/
+.DS_Store
+*.user
+*.autosave
