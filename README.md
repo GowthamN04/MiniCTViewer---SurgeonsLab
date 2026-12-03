@@ -1,56 +1,63 @@
 # Mini CT Viewer (Qt 6 + C++17)
 
-A desktop medical CT DICOM & image stack visualization workstation built in **C++17** and **Qt 6** with native **DCMTK** integration, developed for the **SurgeonsLab** engineering assessment.
+A desktop medical CT DICOM and image stack visualization workstation built in C++17 and Qt 6 with native DCMTK integration, developed for the SurgeonsLab engineering assessment.
 
-![Mini CT Viewer Workstation](screenshots/demo_1.png)
+## Overview
 
-### Additional Views
-
-| Windowing & Presets | Calibrated Measurements | HUD & Navigation |
-| :---: | :---: | :---: |
-| ![View 2](screenshots/demo_2.png) | ![View 3](screenshots/demo_3.png) | ![View 4](screenshots/demo_4.png) |
-
----
+Mini CT Viewer is designed to load, navigate, window, and measure 2D medical CT cross-sections with clinical accuracy. The codebase separates DICOM file parsing and pixel processing from the Qt user interface so that image operations remain fast and modular.
 
 ## Key Features
 
-- **Native DICOM & Multi-Format Stack Loading:** Loads sorted `.dcm` series via **DCMTK** (extracting `Modality`, `PatientID`, `StudyDescription`, and physical `PixelSpacing`) with fallback to `.png`, `.jpg`, `.tif`, and `.bmp` image stacks using natural numeric sorting (`QCollator`).
-- **Hardware-Accelerated Viewport (`CTGraphicsView`):** Built on Qt `QGraphicsView` for lag-free cursor-centered zooming (`Mouse Wheel`) and smooth click-and-drag panning.
-- **Multi-Modal Slice Navigation:** Scrub smoothly through CT slices using the slider, `Prev / Next` buttons, `Up / Down` arrow keys, or `Shift + Mouse Wheel`.
-- **Real-Time Windowing & Clinical Presets:** Sub-millisecond 256-entry Look-Up Table (LUT) brightness/contrast adjustment plus one-click presets (**Default**, **Soft Tissue**, **Bone**, **Lung**).
-- **Calibrated Surgical Measurement Tools:** Interactive **Line** and **ROI Bounding Box** tools displaying real-world physical measurements in **millimeters (`mm`)** (from DICOM tag `(0028,0030)`) alongside pixels (`px`), with **Undo Last** (`Cmd+Z` / `Ctrl+Z`) and **Clear All**.
-- **Toggleable Clinical HUD Overlay:** Real-time corner overlays showing modality, patient ID, slice index, pixel spacing, zoom %, windowing values, and cursor `(X, Y)` intensity.
+### 1. DICOM and Image Stack Loading
+- Loads folders containing 2D CT slices via a native directory picker.
+- Parses medical DICOM (.dcm) files using DCMTK to extract Modality, Patient ID, Study Description, and physical Pixel Spacing metadata.
+- Supports standard image formats (.png, .jpg, .jpeg, .tif, .tiff, .bmp) as a fallback and converts them to 8-bit grayscale.
+- Uses natural numeric sorting (QCollator) so multi-slice series order properly from first slice to last.
 
----
+### 2. Interactive Image Viewport
+- Built on Qt's QGraphicsView and QGraphicsScene framework for smooth rendering.
+- Supports mouse-wheel zooming centered at the cursor position.
+- Supports click-and-drag panning across zoomed CT slices.
+- Includes a one-key Fit View reset (R) to restore the slice to the viewport boundaries.
 
-## Project Architecture
+### 3. Slice Navigation
+- Navigate through CT volumes using the horizontal slider, Previous and Next buttons, Up and Down arrow keys, or Shift plus Mouse Wheel.
+- Displays the current slice index alongside the total slice count.
 
-- `CMakeLists.txt` — CMake build configuration (Qt6 + optional DCMTK detection)
-- `include/DicomLoader.h` & `src/DicomLoader.cpp` — DICOM tag parser & LUT windowing engine
-- `include/CTGraphicsView.h` & `src/CTGraphicsView.cpp` — Custom `QGraphicsView` viewport, HUD & calibrated annotations
-- `include/MainWindow.h` & `src/MainWindow.cpp` — Main workstation UI & keyboard/slot orchestration
-- `src/main.cpp` — Entry point & Surgical Dark Slate QSS stylesheet
+### 4. Real-Time Windowing and Clinical Presets
+- Preserves the original grayscale image in memory and applies non-destructive brightness and contrast adjustments through a 256-entry Look-Up Table (LUT) for fast, lag-free slider updates.
+- Provides one-click anatomical window presets with active visual highlights:
+  - Default: Balanced full-range intensity view.
+  - Soft Tissue: Tuned for organs, brain tissue, and muscle contrast.
+  - Bone: High-contrast view for cortical bone, skull, and spine structures.
+  - Lung: Low-density windowing for lung tissue, airways, and blood vessels.
 
----
+### 5. Calibrated Measurement and Annotation Tools
+- Linear Distance Tool: Click and drag between two points to measure anatomical distances.
+- ROI Bounding Box Tool: Drag a rectangle around a region of interest to measure width and height.
+- Calibrated Units: Automatically calculates real-world distances in millimeters (mm) alongside pixels (px) whenever DICOM Pixel Spacing metadata is available.
+- Supports Undo Last (Cmd+Z or Ctrl+Z) and Clear All to manage annotations cleanly.
 
-## Build & Run (macOS / Linux)
+### 6. Clinical HUD Overlay
+- Displays fixed telemetry in the corners of the viewport (toggleable via the HUD Overlay button):
+  - Top-Left: Modality, Patient ID, and current slice number.
+  - Top-Right: Image resolution, pixel spacing in millimeters, and current zoom percentage.
+  - Bottom-Left: Active brightness and contrast values.
+  - Bottom-Right: Live cursor pixel coordinates (X, Y) and underlying pixel intensity value.
 
-```bash
-brew install cmake qt dcmtk
-mkdir build && cd build
-cmake ..
-make -j$(sysctl -n hw.ncpu)
-./MiniCTViewer
-```
+## Project Structure
 
----
-
-## Shortcuts
-
-| Input | Action |
-| :--- | :--- |
-| **Mouse Wheel** | Zoom in / out at cursor |
-| **Click + Drag** *(Pan Mode)* | Pan across slice |
-| **Shift + Wheel** / **↑ ↓** | Scrub CT slices |
-| **R** | Fit image to viewport |
-| **Cmd+Z / Ctrl+Z** | Undo last annotation |
+```text
+MiniCTViewer/
+├── CMakeLists.txt              # CMake build config (Qt 6 + automatic DCMTK detection)
+├── README.md                   # Project documentation
+├── screenshots/                # Application UI & feature screenshots
+├── include/
+│   ├── DicomLoader.h           # CTSliceData struct, DICOM tag reader & LUT windowing API
+│   ├── CTGraphicsView.h        # Custom QGraphicsView viewport, HUD & measurement tools
+│   └── MainWindow.h            # Main workstation layout, presets & keyboard shortcuts
+└── src/
+    ├── DicomLoader.cpp         # DCMTK header extraction, pixel buffer copy & LUT math
+    ├── CTGraphicsView.cpp      # Scene coordinate mapping, HUD rendering & annotations
+    ├── MainWindow.cpp          # Signal/slot wiring, preset states & UI controls
+    └── main.cpp                # QApplication setup & Surgical Dark Slate QSS theme
